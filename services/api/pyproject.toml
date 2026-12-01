@@ -11,11 +11,17 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "pydantic",
+    "email-validator>=2.0.0",
     "tinydb",
+    "python-jose[cryptography]>=3.5.0",
+    "libpass[bcrypt]>=1.9.4",
+    "bcrypt>=4.0.0",
+    "python-dotenv>=1.0.0",
+    "python-multipart>=0.0.9",
 ]
 
 [project.scripts]
 seed = "seed:main"
 
 [tool.setuptools]
-py-modules = ["database", "models", "seed"]
+py-modules = ["auth_dependencies", "auth_schemas", "config", "database", "models", "profile_service", "security", "seed", "user_service"]

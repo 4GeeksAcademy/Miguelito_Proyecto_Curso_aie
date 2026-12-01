@@ -1,4 +1,4 @@
-"""Persistent TinyDB storage for HealthCore supplier records."""
+"""Persistent TinyDB storage for HealthCore API records."""
 
 from pathlib import Path
 
@@ -10,7 +10,11 @@ DATABASE_PATH = DATA_DIR / "suppliers.json"
 
 db = TinyDB(DATABASE_PATH, indent=2, ensure_ascii=False)
 suppliers_table = db.table("suppliers")
+users_table = db.table("users")
+profiles_table = db.table("profiles")
 SupplierQuery = Query
+UserQuery = Query
+ProfileQuery = Query
 
 
 def close_database() -> None:

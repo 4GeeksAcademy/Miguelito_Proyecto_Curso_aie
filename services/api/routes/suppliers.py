@@ -1,9 +1,10 @@
 """CRUD endpoints for the HealthCore supplier directory."""
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from tinydb.table import Document
 
 try:  # Support `services.api.main` imports from the repository root.
+    from ..auth_dependencies import get_current_user
     from ..database import suppliers_table
     from ..models import (
         SupplierCreate,
@@ -13,6 +14,7 @@ try:  # Support `services.api.main` imports from the repository root.
         utc_now_iso,
     )
 except ImportError:  # Support `main:app` when uvicorn runs in services/api.
+    from auth_dependencies import get_current_user
     from database import suppliers_table
     from models import (
         SupplierCreate,
@@ -40,7 +42,10 @@ def _get_supplier(supplier_id: int) -> Document:
 
 
 @router.post("/suppliers", response_model=SupplierResponse, status_code=status.HTTP_201_CREATED)
-def create_supplier(supplier_data: SupplierCreate) -> SupplierResponse:
+def create_supplier(
+    supplier_data: SupplierCreate,
+    current_user: dict = Depends(get_current_user),
+) -> SupplierResponse:
     """Validate and persist a new supplier."""
     payload = supplier_data.model_dump(mode="json")
     payload["updated_at"] = utc_now_iso()
@@ -54,6 +59,7 @@ def create_supplier(supplier_data: SupplierCreate) -> SupplierResponse:
 def list_suppliers(
     country: str | None = Query(default=None),
     category: str | None = Query(default=None),
+    current_user: dict = Depends(get_current_user),
 ) -> list[SupplierResponse]:
     """List suppliers, optionally filtered by country and/or category."""
     country_filter = country.casefold() if country is not None else None
@@ -74,14 +80,19 @@ def list_suppliers(
 
 
 @router.get("/suppliers/{supplier_id}", response_model=SupplierResponse)
-def get_supplier(supplier_id: int) -> SupplierResponse:
+def get_supplier(
+    supplier_id: int,
+    current_user: dict = Depends(get_current_user),
+) -> SupplierResponse:
     """Return one supplier by its TinyDB document ID."""
     return _response(_get_supplier(supplier_id))
 
 
 @router.patch("/suppliers/{supplier_id}/rate", response_model=SupplierResponse)
 def update_supplier_rate(
-    supplier_id: int, rate_update: SupplierRateUpdate
+    supplier_id: int,
+    rate_update: SupplierRateUpdate,
+    current_user: dict = Depends(get_current_user),
 ) -> SupplierResponse:
     """Update a supplier's positive base rate and modification timestamp."""
     _get_supplier(supplier_id)
@@ -94,7 +105,9 @@ def update_supplier_rate(
 
 @router.patch("/suppliers/{supplier_id}/status", response_model=SupplierResponse)
 def update_supplier_status(
-    supplier_id: int, status_update: SupplierStatusUpdate
+    supplier_id: int,
+    status_update: SupplierStatusUpdate,
+    current_user: dict = Depends(get_current_user),
 ) -> SupplierResponse:
     """Update a supplier's status and modification timestamp."""
     _get_supplier(supplier_id)
@@ -106,7 +119,10 @@ def update_supplier_status(
 
 
 @router.delete("/suppliers/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_supplier(supplier_id: int) -> Response:
+def delete_supplier(
+    supplier_id: int,
+    current_user: dict = Depends(get_current_user),
+) -> Response:
     """Delete a supplier; return 404 when the TinyDB document ID is absent."""
     _get_supplier(supplier_id)
     suppliers_table.remove(doc_ids=[supplier_id])
