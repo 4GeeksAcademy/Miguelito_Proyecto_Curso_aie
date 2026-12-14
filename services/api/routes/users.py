@@ -47,6 +47,8 @@ def user_detail(
     user_id: int,
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> UserResponse:
+    if _role(current_user) != UserRole.ADMIN.value and _user_id(current_user) != user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No puede consultar otro usuario")
     user = get_user_by_id(user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
