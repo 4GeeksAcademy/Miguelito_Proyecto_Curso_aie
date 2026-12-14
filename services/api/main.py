@@ -1,13 +1,24 @@
 """HealthCore API: incident analysis and supplier directory."""
 
+from fastapi import HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
+from fastapi.responses import JSONResponse
 
 from scripts.incident_analyzer.api import app, create_app
 
 try:  # Package import from repository root.
+	from .auth_dependencies import get_current_user
+	from .routes.auth import router as auth_router
+	from .routes.profiles import router as profiles_router
 	from .routes.suppliers import router as suppliers_router
+	from .routes.users import router as users_router
 except ImportError:  # Direct `uvicorn main:app` from services/api.
+	from auth_dependencies import get_current_user
+	from routes.auth import router as auth_router
+	from routes.profiles import router as profiles_router
 	from routes.suppliers import router as suppliers_router
+	from routes.users import router as users_router
 
 app.add_middleware(
 	CORSMiddleware,
@@ -17,6 +28,58 @@ app.add_middleware(
 	allow_methods=["*"],
 	allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def authenticate_incident_routes(request: Request, call_next):
+	"""Pass a verified bearer principal to the incident analyzer routes."""
+	if request.url.path.startswith("/api/incidents/"):
+		authorization = request.headers.get("authorization", "")
+		if not authorization.lower().startswith("bearer "):
+			return JSONResponse(
+				{"detail": "Could not validate credentials"},
+				status_code=401,
+				headers={"WWW-Authenticate": "Bearer"},
+			)
+		token = authorization.split(" ", maxsplit=1)[1].strip()
+		try:
+			user = get_current_user(token)
+		except HTTPException:
+			return JSONResponse(
+				{"detail": "Could not validate credentials"},
+				status_code=401,
+				headers={"WWW-Authenticate": "Bearer"},
+			)
+		request.state.authenticated_user_id = str(user["id"])
+		request.state.authenticated_role = str(user["role"])
+	return await call_next(request)
+
+
 app.include_router(suppliers_router)
+app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(profiles_router)
+
+
+@app.get("/openapi.json", include_in_schema=False)
+async def openapi_schema():
+	"""Expose the combined API schema for Swagger UI."""
+	return app.openapi()
+
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_docs():
+	"""Serve Swagger UI for the complete API, including OAuth2 authorization."""
+	return get_swagger_ui_html(
+		openapi_url="/openapi.json",
+		title=f"{app.title} - Swagger UI",
+		oauth2_redirect_url="/docs/oauth2-redirect",
+	)
+
+
+@app.get("/docs/oauth2-redirect", include_in_schema=False)
+async def swagger_oauth2_redirect():
+	"""Complete the Swagger UI OAuth2 authorization redirect flow."""
+	return get_swagger_ui_oauth2_redirect_html()
 
 __all__ = ["app", "create_app"]
