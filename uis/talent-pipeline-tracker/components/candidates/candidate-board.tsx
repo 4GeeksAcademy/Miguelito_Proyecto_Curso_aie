@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { AccountNavigation } from "@/components/account-navigation";
 import type { Candidate } from "@/types/candidate";
 
 type CandidateBoardProps = {
@@ -112,6 +113,7 @@ export function CandidateBoard({ candidates, error }: CandidateBoardProps) {
           <span className="sidebar-note-dot" />
           <span>People &amp; Workforce</span>
         </div>
+        <AccountNavigation />
         <div className="sidebar-footer">
           <span className="sidebar-footer-label">RED CLÍNICA</span>
           <strong>12 sedes</strong>

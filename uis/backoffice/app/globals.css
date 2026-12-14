@@ -98,3 +98,4 @@ td { padding: 11px 10px; border-bottom: 1px solid #edf0ec; color: #58665f; font-
 @media (max-width: 520px) { .shell { display: block; } .sidebar { position: static; width: 100%; height: auto; } .brand { margin-bottom: 18px; } .side-context, .side-footer, .nav-label { display: none; } .metrics-grid { grid-template-columns: 1fr; } .upload-controls { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 720px) { .supplier-toolbar { flex-direction: column; } .supplier-toolbar .card-heading { padding-top: 0; } .supplier-filters { width: 100%; } .supplier-filters label { flex: 1; } .supplier-filters select { min-width: 0; width: 100%; } }
 @media (max-width: 520px) { .supplier-form-grid { grid-template-columns: 1fr; } .supplier-filters { flex-direction: column; } }
+body:has(.auth-page) .sidebar { display: none; }

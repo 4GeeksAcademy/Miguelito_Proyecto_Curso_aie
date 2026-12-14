@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { AccountNavigation } from "@/components/account-navigation";
 import { saveCandidate } from "@/lib/candidate-api";
 import type { CandidatePayload, EditableCandidate } from "@/types/candidate";
 
@@ -124,6 +125,7 @@ export function CandidateFormPage({
           <span className="sidebar-note-dot" />
           <span>People &amp; Workforce</span>
         </div>
+        <AccountNavigation />
         <div className="sidebar-footer">
           <span className="sidebar-footer-label">RED CLÍNICA</span>
           <strong>12 sedes</strong>
