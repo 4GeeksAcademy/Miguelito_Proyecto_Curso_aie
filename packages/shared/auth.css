@@ -15,4 +15,8 @@
 .auth-error { margin: 0; padding: 12px; border: 1px solid #efd2ce; border-radius: 4px; background: #fff7f6; color: #973e36; line-height: 1.5; }
 .auth-switch { margin: 24px 0 0; color: #66776e; font-size: 13px; }
 .auth-switch a { color: var(--green); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.auth-forgot { margin: -8px 0 0; text-align: right; font-size: 12px; }
+.auth-forgot a, .auth-error a { color: var(--green); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.auth-success { margin: 0 0 20px; padding: 12px; border: 1px solid #c9dfd2; border-radius: 4px; background: #f1faf4; color: #24583d; line-height: 1.5; }
+.auth-form-fields { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; }
 @media (max-width: 520px) { .auth-page { padding: 22px 20px; } .auth-content { padding: 36px 0; } .auth-content h1 { font-size: 26px; } }

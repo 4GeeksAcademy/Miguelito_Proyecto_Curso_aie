@@ -136,6 +136,14 @@ def get_user_by_email(email: str) -> dict[str, Any] | None:
     return dict(record) if record is not None else None
 
 
+def update_user_password(user_id: int, new_password: str) -> bool:
+    """Hash and persist a new password; return False if the account is absent."""
+    if _get_user_document_by_id(user_id) is None:
+        return False
+    users_table.update({"hashed_password": hash_password(new_password)}, doc_ids=[user_id])
+    return True
+
+
 def list_users() -> list[UserResponse]:
     """List all users without including password hashes."""
     return [_user_response(dict(record)) for record in users_table]

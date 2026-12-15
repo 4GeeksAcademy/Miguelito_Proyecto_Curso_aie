@@ -70,5 +70,61 @@
       "updated_at": "2026-11-27T19:46:10.195958+00:00",
       "id": 6
     }
+  },
+  "users": {
+    "1": {
+      "email": "miguel.eduardo2401@gmail.com",
+      "hashed_password": "$2b$12$uIU/JwkZH74SVUWvv3xZ3ezniNBkbW5Zo6RuJHx/K0tr9NLQxLKz6",
+      "is_active": true,
+      "role": "user",
+      "created_at": "2026-12-15T15:15:12.982595+00:00",
+      "id": 1
+    }
+  },
+  "profiles": {
+    "1": {
+      "user_id": 1,
+      "name": "miguel eduardo",
+      "phone": "584242182017",
+      "address": "Av. Casanova, Torre Ionio",
+      "id": 1
+    }
+  },
+  "password_reset_tokens": {
+    "1": {
+      "user_id": 1,
+      "token_hash": "c7463c1f5bb566a9d8a683a20046efbe713e2a9b5f6b5ff6572036ee1bda4b66",
+      "created_at": "2026-12-15T15:15:47.674625+00:00",
+      "expires_at": "2026-12-15T15:45:47.674625+00:00",
+      "used_at": "2026-12-15T15:15:47.772403+00:00"
+    },
+    "2": {
+      "user_id": 1,
+      "token_hash": "2b9b2777e5f3efc311355c47d210dabaade1fff99d015c632b003a6af2c8561a",
+      "created_at": "2026-12-15T15:16:45.121466+00:00",
+      "expires_at": "2026-12-15T15:46:45.121466+00:00",
+      "used_at": "2026-12-15T15:16:45.176935+00:00"
+    },
+    "3": {
+      "user_id": 1,
+      "token_hash": "9c8c78bd089a324c4883eb3928a877f733c6fbd63d20ec2b961ee6398bc3d121",
+      "created_at": "2026-12-15T15:19:35.345828+00:00",
+      "expires_at": "2026-12-15T15:49:35.345828+00:00",
+      "used_at": "2026-12-15T15:19:35.418898+00:00"
+    },
+    "4": {
+      "user_id": 1,
+      "token_hash": "2801860b53a1eddee0f8a922a58f3f6ce5b422abe7e9edcc94f6e55e1384d956",
+      "created_at": "2026-12-15T15:20:11.159300+00:00",
+      "expires_at": "2026-12-15T15:50:11.159300+00:00",
+      "used_at": "2026-12-15T15:20:11.190625+00:00"
+    },
+    "5": {
+      "user_id": 1,
+      "token_hash": "c5aa3bcde27801594b211dc35942f853930590ca07af6a49f4544754719e06c0",
+      "created_at": "2026-12-15T15:29:10.346755+00:00",
+      "expires_at": "2026-12-15T15:59:10.346755+00:00",
+      "used_at": null
+    }
   }
 }

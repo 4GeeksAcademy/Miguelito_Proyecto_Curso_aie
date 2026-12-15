@@ -346,6 +346,22 @@ For a quick smoke run, use `--records 10000`; to save a minimized JSON report, a
 
 Run analyzer/API tests with `python -m pytest -q scripts/incident_analyzer`.
 
+### HealthCore API authentication
+
+The API in `services/api/` supports `POST /auth/forgot-password`, `POST /auth/reset-password`, and authenticated `POST /auth/change-password`. Password-reset links are single-use and expire after 30 minutes by default (configurable from 15 to 60 minutes). Reset-token digests and use/expiry state are stored in the API's TinyDB database.
+
+Copy `services/api/.env.example` to `services/api/.env` for local development and provide:
+
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Unique secret used to sign access tokens. |
+| `PASSWORD_RESET_TOKEN_EXPIRE_MINUTES` | Reset-link lifetime, between 15 and 60 (default `30`). |
+| `RESEND_API_KEY` | Resend API credential; keep it server-side and never commit it. |
+| `EMAIL_FROM` | Verified sender address/name in Resend. |
+| `RESET_PASSWORD_URL` | Frontend reset page URL; the API appends `?token=<token>`. |
+
+The forgot-password route always returns `200` whether or not the account exists. Configure real sender credentials and a verified domain in the deployment environment before enabling delivery.
+
 See [`docs/ARCHITECTURE_PROPOSAL.md`](./docs/ARCHITECTURE_PROPOSAL.md) for how this implemented utility relates to the proposed HealthCore architecture.
 
 ---
