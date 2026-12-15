@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { createApiClient } from "../../../../packages/shared/http-client";
 
 type Metrics = {
   total_read: number;
@@ -20,7 +21,7 @@ type AnalysisResponse = {
   errors: Array<{ row: number; reason: string }>;
 };
 
-const API_BASE_URL = "";
+const api = createApiClient(typeof window === "undefined" ? "http://localhost:3001" : window.location.origin);
 
 function CountTable({ title, counts }: { title: string; counts: Record<string, number> }) {
   const entries = Object.entries(counts).sort(([left], [right]) => left.localeCompare(right));
@@ -41,6 +42,7 @@ export default function IncidentAnalyzer() {
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null);
@@ -58,7 +60,7 @@ export default function IncidentAnalyzer() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`${API_BASE_URL}/api/incidents/analyze`, { method: "POST", body });
+      const response = await api("/api/incidents/analyze", { method: "POST", body });
       const payload = await response.json() as AnalysisResponse | { detail?: string };
       if (!response.ok) throw new Error("detail" in payload ? payload.detail ?? "No se pudo analizar el fichero." : "No se pudo analizar el fichero.");
       setResult(payload as AnalysisResponse);
@@ -70,13 +72,35 @@ export default function IncidentAnalyzer() {
     }
   }
 
+  async function downloadResults() {
+    setDownloading(true);
+    setError("");
+    try {
+      const response = await api("/api/incidents/results/export");
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { detail?: string } | null;
+        throw new Error(payload?.detail ?? "No se pudo descargar el archivo.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "results.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Error al descargar los resultados.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <>
       <header className="topbar"><div>HealthCore <span>/</span> Operaciones <span>/</span> Incidencias</div><span className="privacy-label">Solo agregados · Sin PII</span></header>
       <div className="content">
         <div className="page-heading">
           <div><p className="eyebrow">CALIDAD Y EXPERIENCIA</p><h1>Analizador de incidencias</h1><p className="description">Carga un CSV para validar los registros y revisar métricas agregadas.</p></div>
-          {result ? <a className="secondary-action" href={`${API_BASE_URL}/api/incidents/results/export`}>Descargar results.csv</a> : <span className="secondary-action" aria-disabled="true">Descargar results.csv</span>}
+          {result ? <button className="secondary-action" type="button" onClick={downloadResults} disabled={downloading}>{downloading ? "Descargando…" : "Descargar results.csv"}</button> : <span className="secondary-action" aria-disabled="true">Descargar results.csv</span>}
         </div>
 
         <form className="upload-card" onSubmit={analyze}>

@@ -6,14 +6,23 @@ import type {
   NotesResponse,
   RecordsResponse,
 } from "@/types/candidate";
+import { createApiClient } from "../../../packages/shared/http-client";
 
 export const API_BASE_URL =
   process.env.API_BASE_URL ??
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "https://playground.4geeks.com/tracker/api/v1";
 
-function endpoint(baseUrl: string, path: string) {
-  return `${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+const externalTrackerRequest = createApiClient(API_BASE_URL);
+
+function trackerRequest(path: string, options: RequestInit = {}) {
+  // The tracker is a separate third-party API, not a HealthCore resource.
+  // Never forward the HealthCore bearer token or clear that session on its 401s.
+  return externalTrackerRequest(path, {
+    ...options,
+    protected: false,
+    redirectOnUnauthorized: false,
+  });
 }
 
 function throwForApiError(response: Response, message?: (status: number) => string) {
@@ -29,10 +38,7 @@ export async function getAllCandidates(): Promise<Candidate[]> {
   let page = 1;
 
   while (candidates.length < total) {
-    const response = await fetch(
-      endpoint(API_BASE_URL, `records?page=${page}&limit=${pageSize}`),
-      { cache: "no-store" },
-    );
+    const response = await trackerRequest(`records?page=${page}&limit=${pageSize}`, { cache: "no-store" });
     throwForApiError(response);
 
     const result = (await response.json()) as RecordsResponse;
@@ -54,10 +60,7 @@ export async function getCandidateById(
   id: string,
   errorMessage?: (status: number) => string,
 ): Promise<CandidateDetail | null> {
-  const response = await fetch(
-    endpoint(API_BASE_URL, `records/${encodeURIComponent(id)}`),
-    { cache: "no-store" },
-  );
+  const response = await trackerRequest(`records/${encodeURIComponent(id)}`, { cache: "no-store" });
 
   if (response.status === 404) return null;
   throwForApiError(response, errorMessage);
@@ -65,10 +68,7 @@ export async function getCandidateById(
 }
 
 export async function getCandidateNotes(id: string): Promise<CandidateNote[]> {
-  const response = await fetch(
-    endpoint(API_BASE_URL, `records/${encodeURIComponent(id)}/notes`),
-    { cache: "no-store" },
-  );
+  const response = await trackerRequest(`records/${encodeURIComponent(id)}/notes`, { cache: "no-store" });
   throwForApiError(response, (status) => `No se pudieron cargar las notas (HTTP ${status}).`);
 
   const result = (await response.json()) as NotesResponse;
@@ -86,8 +86,10 @@ export async function saveCandidate(
   payload: CandidatePayload,
 ): Promise<{ id?: string }> {
   const path = mode === "create" ? "records" : `records/${encodeURIComponent(id ?? "")}`;
-  const response = await fetch(endpoint(baseUrl, path), {
+  const response = await createApiClient(baseUrl)(path, {
     method: mode === "create" ? "POST" : "PUT",
+    protected: false,
+    redirectOnUnauthorized: false,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
@@ -118,10 +120,12 @@ export async function patchCandidateField(
   value: string,
 ): Promise<void> {
   const resource = field === "status" ? "record" : "records";
-  const response = await fetch(
-    endpoint(baseUrl, `${resource}/${encodeURIComponent(candidateId)}`),
+  const response = await createApiClient(baseUrl)(
+    `${resource}/${encodeURIComponent(candidateId)}`,
     {
       method: "PATCH",
+      protected: false,
+      redirectOnUnauthorized: false,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(field === "status" ? { status: value } : { stage: value }),
     },
@@ -134,10 +138,12 @@ export async function addCandidateNote(
   candidateId: string,
   content: string,
 ): Promise<void> {
-  const response = await fetch(
-    endpoint(baseUrl, `records/${encodeURIComponent(candidateId)}/notes`),
+  const response = await createApiClient(baseUrl)(
+    `records/${encodeURIComponent(candidateId)}/notes`,
     {
       method: "POST",
+      protected: false,
+      redirectOnUnauthorized: false,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),
     },
@@ -150,9 +156,9 @@ export async function deleteCandidateNote(
   candidateId: string,
   noteId: string,
 ): Promise<void> {
-  const response = await fetch(
-    endpoint(baseUrl, `records/${encodeURIComponent(candidateId)}/notes/${encodeURIComponent(noteId)}`),
-    { method: "DELETE" },
+  const response = await createApiClient(baseUrl)(
+    `records/${encodeURIComponent(candidateId)}/notes/${encodeURIComponent(noteId)}`,
+    { method: "DELETE", protected: false, redirectOnUnauthorized: false },
   );
   throwForApiError(response);
 }

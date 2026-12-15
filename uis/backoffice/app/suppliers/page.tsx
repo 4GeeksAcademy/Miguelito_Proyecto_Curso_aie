@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createApiClient } from "../../../../packages/shared/http-client";
 
 type SupplierStatus = "active" | "suspended";
 type Supplier = {
@@ -22,7 +23,7 @@ type SupplierDraft = {
   status: SupplierStatus;
 };
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const api = createApiClient(typeof window === "undefined" ? "http://localhost:8000" : `${window.location.origin}/api/healthcore`);
 const CATEGORIES = [
   "medical_supplies",
   "pharma",
@@ -82,7 +83,7 @@ export default function SuppliersPage() {
     if (category) params.set("category", category);
     const query = params.toString();
     try {
-      const response = await fetch(`${API_BASE_URL}/suppliers${query ? `?${query}` : ""}`, { signal });
+      const response = await api(`/suppliers${query ? `?${query}` : ""}`, { signal });
       if (!response.ok) throw await readApiError(response, "No se pudo cargar el directorio de proveedores.");
       setSuppliers(await response.json() as Supplier[]);
     } catch (cause) {
@@ -96,7 +97,9 @@ export default function SuppliersPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadSuppliers(controller.signal);
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void loadSuppliers(controller.signal);
+    });
     return () => controller.abort();
   }, [loadSuppliers]);
 
@@ -121,7 +124,7 @@ export default function SuppliersPage() {
 
     setSaving(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/suppliers`, {
+      const response = await api("/suppliers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...draft, name: draft.name.trim(), rate: parsedRate }),
@@ -151,7 +154,7 @@ export default function SuppliersPage() {
     setNotice("");
     setBusyIds((current) => [...current, supplier.id]);
     try {
-      const response = await fetch(`${API_BASE_URL}/suppliers/${supplier.id}/rate`, {
+      const response = await api(`/suppliers/${supplier.id}/rate`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rate: updatedRate }),
@@ -178,7 +181,7 @@ export default function SuppliersPage() {
     setSuppliers((current) => current.map((item) => item.id === supplier.id ? { ...item, status: nextStatus, updated_at: optimisticTimestamp } : item));
     setBusyIds((current) => [...current, supplier.id]);
     try {
-      const response = await fetch(`${API_BASE_URL}/suppliers/${supplier.id}/status`, {
+      const response = await api(`/suppliers/${supplier.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),

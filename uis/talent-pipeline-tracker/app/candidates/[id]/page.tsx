@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccountNavigation } from "@/components/account-navigation";
 import {
   NoteComposer,
 } from "@/components/candidates/note-composer";
@@ -77,6 +78,7 @@ export default async function CandidatePage({
           <span className="sidebar-note-dot" />
           <span>People &amp; Workforce</span>
         </div>
+        <AccountNavigation />
         <div className="sidebar-footer">
           <span className="sidebar-footer-label">RED CLÍNICA</span>
           <strong>12 sedes</strong>
