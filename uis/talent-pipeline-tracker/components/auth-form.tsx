@@ -13,13 +13,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [checking, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [passwordResetSuccess, setPasswordResetSuccess] = useState(false);
   const registering = mode === "register";
 
   useEffect(() => {
+    const resetSuccess = new URLSearchParams(window.location.search).get("password-reset") === "success";
+    // Browser URL state is only available after hydration; update it after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPasswordResetSuccess(resetSuccess);
     let active = true;
     auth.hasValidSession().then((valid) => {
       if (!active) return;
-      if (valid) router.replace("/");
+      if (valid && !resetSuccess) router.replace("/");
       else setChecking(false);
     }).catch(() => {
       if (active) {
@@ -59,10 +64,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <p className="auth-eyebrow">HEALTHCORE · TALENTO</p>
         <h1>{registering ? "Crear cuenta" : "Iniciar sesión"}</h1>
         <p className="auth-intro">{registering ? "Crea tu cuenta para acceder a HealthCore." : "Accede a tu cuenta de HealthCore."}</p>
+        {!registering && passwordResetSuccess && <p className="auth-success" role="status">Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.</p>}
         {checking ? <p role="status">Comprobando sesión...</p> : (
           <form className="auth-form" onSubmit={submit}>
             <label className="auth-field">Correo electrónico<input name="email" type="email" autoComplete="email" required /></label>
             <label className="auth-field">Contraseña<input name="password" type="password" autoComplete={registering ? "new-password" : "current-password"} required /></label>
+            {!registering && <p className="auth-forgot"><Link href="/forgot-password">¿Olvidaste tu contraseña?</Link></p>}
             {registering && <>
               <label className="auth-field">Nombre <span>Opcional</span><input name="name" autoComplete="name" /></label>
               <label className="auth-field">Teléfono <span>Opcional</span><input name="phone" type="tel" autoComplete="tel" /></label>

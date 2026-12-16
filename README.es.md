@@ -304,6 +304,22 @@ ai-engineering-company-project-monorepo/
 
 ## Enlaces
 
+### Autenticación de la API HealthCore
+
+La API en `services/api/` ofrece `POST /auth/forgot-password`, `POST /auth/reset-password` y `POST /auth/change-password` (protegido). Los enlaces de recuperación son de un solo uso y caducan a los 30 minutos por defecto (configurable entre 15 y 60 minutos). TinyDB persiste el hash del token y su estado de uso/caducidad.
+
+Para desarrollo local, copia `services/api/.env.example` a `services/api/.env` y configura:
+
+| Variable | Uso |
+| --- | --- |
+| `SECRET_KEY` | Secreto único para firmar tokens de acceso. |
+| `PASSWORD_RESET_TOKEN_EXPIRE_MINUTES` | Vigencia del enlace, entre 15 y 60 (por defecto `30`). |
+| `RESEND_API_KEY` | Credencial de Resend; solo en servidor y nunca en el repositorio. |
+| `EMAIL_FROM` | Dirección/nombre remitente verificado en Resend. |
+| `RESET_PASSWORD_URL` | URL de la pantalla frontend de recuperación; la API añade `?token=<token>`. |
+
+`/auth/forgot-password` siempre devuelve `200`, exista o no la cuenta. Antes de habilitar el envío, configura credenciales reales y un dominio remitente verificado en el entorno de despliegue.
+
 - [4Geeks Academy — Ingeniería de IA](https://4geeksacademy.com/es/programas-de-carrera/ingenieria-ia)
 - [Cómo empezar un proyecto de código](https://4geeks.com/lesson/how-to-start-a-project)
 

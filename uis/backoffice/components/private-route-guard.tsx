@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createAuthClient } from "../../../packages/shared/auth-client";
 import { AccountNavigation } from "./account-navigation";
 
-const PUBLIC_PATHS = new Set(["/login", "/register"]);
+const PUBLIC_PATHS = new Set(["/login", "/register", "/forgot-password", "/reset-password"]);
 const auth = createAuthClient(typeof window === "undefined" ? "http://localhost:8000" : `${window.location.origin}/api/healthcore`);
 
 export function PrivateRouteGuard({ children }: { children: ReactNode }) {

@@ -12,9 +12,11 @@ db = TinyDB(DATABASE_PATH, indent=2, ensure_ascii=False)
 suppliers_table = db.table("suppliers")
 users_table = db.table("users")
 profiles_table = db.table("profiles")
+password_reset_tokens_table = db.table("password_reset_tokens")
 SupplierQuery = Query
 UserQuery = Query
 ProfileQuery = Query
+PasswordResetTokenQuery = Query
 
 
 def close_database() -> None:

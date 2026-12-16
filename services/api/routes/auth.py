@@ -10,13 +10,27 @@ try:  # Package imports from repository root.
     from ..auth_schemas import ProfileResponse, UserRole
     from ..profile_service import get_profile_by_user_id
     from ..security import create_access_token, verify_password
-    from ..user_service import get_user_by_email
+    from ..password_reset_service import (
+        consume_password_reset_token,
+        create_password_reset_token,
+        invalidate_password_reset_token,
+        invalidate_password_reset_tokens,
+    )
+    from ..mailer import send_password_reset_email
+    from ..user_service import get_user_by_email, update_user_password
 except ImportError:  # Direct `uvicorn main:app` from services/api.
     from auth_dependencies import get_current_user
     from auth_schemas import ProfileResponse, UserRole
     from profile_service import get_profile_by_user_id
     from security import create_access_token, verify_password
-    from user_service import get_user_by_email
+    from password_reset_service import (
+        consume_password_reset_token,
+        create_password_reset_token,
+        invalidate_password_reset_token,
+        invalidate_password_reset_tokens,
+    )
+    from mailer import send_password_reset_email
+    from user_service import get_user_by_email, update_user_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -28,6 +42,26 @@ class LoginRequest(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=1)
+
+
+class ForgotPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=1)
+    new_password: str = Field(min_length=1)
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=1)
 
 
 class AuthenticatedUserResponse(BaseModel):
@@ -83,6 +117,57 @@ async def login(request: Request) -> dict[str, str]:
     user = _authenticate(email, password)
     token = create_access_token({"sub": str(user["id"])})
     return {"access_token": token, "token_type": "bearer"}
+
+
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
+def forgot_password(payload: ForgotPasswordRequest) -> dict[str, str]:
+    """Send a one-time reset link when the account exists without revealing it."""
+    user = get_user_by_email(str(payload.email))
+    if user is not None and user.get("is_active") is True:
+        reset_token = create_password_reset_token(int(user["id"]))
+        try:
+            send_password_reset_email(user["email"], reset_token)
+        except Exception:
+            # Do not leave a live token when delivery cannot be confirmed.
+            invalidate_password_reset_token(reset_token)
+            # Deliberately preserve the same response for existent and absent accounts.
+    return {"message": "Si la cuenta existe, recibirás un enlace para restablecer la contraseña."}
+
+
+@router.post("/reset-password")
+def reset_password(payload: ResetPasswordRequest) -> dict[str, str]:
+    """Set a new password using a valid, unexpired, single-use token."""
+    user_id = consume_password_reset_token(payload.token)
+    if user_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El token de restablecimiento no es válido, ha caducado o ya se utilizó",
+        )
+    if not update_user_password(user_id, payload.new_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El token de restablecimiento no es válido, ha caducado o ya se utilizó",
+        )
+    invalidate_password_reset_tokens(user_id)
+    return {"message": "La contraseña se ha actualizado correctamente."}
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, str]:
+    """Change the authenticated user's password after verifying the current one."""
+    if not verify_password(payload.current_password, current_user.get("hashed_password", "")):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La contraseña actual es incorrecta",
+        )
+    user_id = int(current_user.get("id", 0))
+    if not update_user_password(user_id, payload.new_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
+    invalidate_password_reset_tokens(user_id)
+    return {"message": "La contraseña se ha actualizado correctamente."}
 
 
 @router.get("/me", response_model=AuthenticatedUserResponse)

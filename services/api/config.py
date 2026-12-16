@@ -11,6 +11,14 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+PASSWORD_RESET_TOKEN_EXPIRE_MINUTES = int(
+    os.getenv("PASSWORD_RESET_TOKEN_EXPIRE_MINUTES", "30")
+)
+RESEND_API_KEY = os.getenv("RESEND_API_KEY")
+EMAIL_FROM = os.getenv("EMAIL_FROM")
+RESET_PASSWORD_URL = os.getenv(
+    "RESET_PASSWORD_URL", "http://localhost:3000/reset-password"
+)
 
 if not SECRET_KEY:
     raise RuntimeError(
@@ -20,3 +28,6 @@ if not SECRET_KEY:
 
 if ACCESS_TOKEN_EXPIRE_MINUTES <= 0:
     raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be a positive integer")
+
+if not 15 <= PASSWORD_RESET_TOKEN_EXPIRE_MINUTES <= 60:
+    raise ValueError("PASSWORD_RESET_TOKEN_EXPIRE_MINUTES must be between 15 and 60")
