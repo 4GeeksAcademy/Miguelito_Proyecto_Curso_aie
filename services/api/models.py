@@ -5,6 +5,11 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+try:  # Package import from repository root.
+    from .incidents import Incident, IncidentOrigin, IncidentStatus
+except ImportError:  # Direct `uvicorn main:app` from services/api.
+    from incidents import Incident, IncidentOrigin, IncidentStatus
+
 
 class SupplierStatus(str, Enum):
     ACTIVE = "active"
@@ -72,3 +77,17 @@ class SupplierResponse(BaseModel):
     rate: float
     status: SupplierStatus
     updated_at: str = Field(default_factory=utc_now_iso)
+
+
+__all__ = [
+    "Incident",
+    "IncidentOrigin",
+    "IncidentStatus",
+    "SupplierCreate",
+    "SupplierRateUpdate",
+    "SupplierResponse",
+    "SupplierStatus",
+    "SupplierStatusUpdate",
+    "VALID_SUPPLIER_CATEGORIES",
+    "utc_now_iso",
+]

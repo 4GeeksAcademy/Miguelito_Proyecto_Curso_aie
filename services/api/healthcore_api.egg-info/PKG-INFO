@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: healthcore-api
+Version: 0.1.0
+Summary: HealthCore API services and supplier directory
+Requires-Python: >=3.10
+Requires-Dist: fastapi
+Requires-Dist: uvicorn[standard]
+Requires-Dist: pydantic
+Requires-Dist: email-validator>=2.0.0
+Requires-Dist: tinydb
+Requires-Dist: python-jose[cryptography]>=3.5.0
+Requires-Dist: libpass[bcrypt]>=1.9.4
+Requires-Dist: bcrypt>=4.0.0
+Requires-Dist: python-dotenv>=1.0.0
+Requires-Dist: python-multipart>=0.0.9

@@ -24,4 +24,4 @@ dependencies = [
 seed = "seed:main"
 
 [tool.setuptools]
-py-modules = ["auth_dependencies", "auth_schemas", "config", "database", "mailer", "models", "password_reset_service", "profile_service", "security", "seed", "user_service"]
+py-modules = ["auth_dependencies", "auth_schemas", "config", "database", "incidents", "mailer", "models", "password_reset_service", "profile_service", "security", "seed", "user_service"]

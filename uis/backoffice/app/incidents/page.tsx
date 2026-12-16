@@ -1,5 +1,5 @@
-import IncidentAnalyzer from "./incident-analyzer";
+import IncidentManager from "./manager";
 
 export default function IncidentsPage() {
-  return <IncidentAnalyzer />;
+  return <IncidentManager />;
 }

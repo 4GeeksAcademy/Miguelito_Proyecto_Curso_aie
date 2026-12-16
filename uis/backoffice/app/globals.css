@@ -76,6 +76,67 @@ h1 { margin-bottom: 8px; color: #1b302a; font-size: 30px; line-height: 1.15; }
 .status-badge { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .status-active { background: #e8f4eb; color: #286044; }
 .status-suspended { background: #fff0e9; color: #984b31; }
+.nav-link-secondary { margin-top: 5px; background: transparent; color: #d2e0d8; font-weight: 500; }
+.incident-manager-content { max-width: 1700px; }
+.incident-form-card { padding: 19px; margin-bottom: 27px; }
+.incident-section-heading { align-items: flex-start; margin-bottom: 16px; }
+.incident-section-heading h2, .incident-list-toolbar h2, .section-title-row h2 { margin: 0; color: #1b302a; font-size: 17px; }
+.incident-section-heading .hint { margin-top: 7px; }
+.incident-section-heading code { color: #315d4e; font-family: inherit; font-weight: 700; }
+.incident-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.incident-field { display: flex; min-width: 0; flex-direction: column; gap: 7px; color: #45554e; font-size: 11px; font-weight: 650; }
+.incident-field-wide { grid-column: 1 / -1; }
+.incident-field input, .incident-field select, .incident-field textarea, .incident-filters select, .status-update-control select { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid #d7e1d9; border-radius: 4px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; }
+.incident-field textarea { min-height: 82px; resize: vertical; }
+.incident-field input[aria-invalid="true"], .incident-field select[aria-invalid="true"], .incident-field textarea[aria-invalid="true"] { border-color: #b9473b; background: #fffafa; }
+.field-error { color: #a2352d; font-size: 11px; font-weight: 500; }
+.branch-label-row { display: flex; min-height: 16px; align-items: center; justify-content: space-between; gap: 8px; }
+.branch-origin-badge { padding: 4px 7px; border-radius: 999px; background: #fff0dc; color: #86531f; font-size: 9px; font-weight: 700; }
+.incident-branch-highlight { padding: 10px; border: 1px solid #e5a65c; border-radius: 5px; background: #fff9f0; box-shadow: 0 0 0 2px #fff0dc; }
+.incident-branch-highlight select { border-color: #d28a3d; }
+.branch-context-hint { color: #83531f; font-size: 10px; font-weight: 500; line-height: 1.45; }
+.incident-form-alert { margin: 15px 0 0; padding: 11px 13px; font-size: 11px; }
+.incident-form-card .form-actions { margin-top: 16px; }
+.button-spinner, .loading-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: incident-spin .75s linear infinite; }
+.button-spinner { margin-right: 7px; vertical-align: -2px; }
+.loading-spinner { margin-right: 8px; color: var(--green); vertical-align: -3px; }
+@keyframes incident-spin { to { transform: rotate(360deg); } }
+.incident-summary-section { margin: 0 0 27px; }
+.section-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.section-title-row .eyebrow { margin-bottom: 6px; }
+.summary-total { padding: 7px 10px; border-radius: 4px; background: #eaf2ec; color: #315d4e; font-size: 11px; font-weight: 700; }
+.incident-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.incident-count-card { min-width: 0; padding: 15px; }
+.incident-count-card .card-heading h3 { margin: 0; font-size: 12px; }
+.incident-count-card .count-list div { text-transform: none; }
+.incident-state-card { display: flex; min-height: 86px; align-items: center; justify-content: center; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: #65736c; font-size: 12px; text-align: center; }
+.incident-state-error { flex-direction: column; border-color: #efd2ce; background: #fff7f6; color: #973e36; }
+.incident-state-error p { margin: 0; }
+.incident-empty-state { flex-direction: column; }
+.incident-empty-state strong { color: #43554d; }
+.incident-empty-state p { margin: 0; color: var(--muted); }
+.incident-list-card { overflow: hidden; }
+.incident-list-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 17px; border-bottom: 1px solid var(--line); }
+.incident-list-toolbar .eyebrow { margin-bottom: 6px; }
+.incident-list-toolbar .hint { margin: 6px 0 0; }
+.incident-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.incident-filters label { display: flex; min-width: 125px; flex-direction: column; gap: 6px; color: #45554e; font-size: 10px; font-weight: 650; }
+.incident-filters select { min-height: 34px; padding: 0 8px; font-size: 11px; }
+.incident-list-notice { margin: 12px 17px 0; }
+.incident-list-card > .incident-state-card { border: 0; border-radius: 0; }
+.incident-table { min-width: 920px; }
+.incident-table th, .incident-table td { vertical-align: top; }
+.incident-table td strong { display: block; max-width: 260px; color: #263b32; font-size: 11px; }
+.incident-table td small { display: block; max-width: 280px; margin-top: 4px; color: #718078; font-size: 10px; line-height: 1.5; }
+.incident-table td code { display: inline-block; margin-top: 6px; color: #87938d; font-family: ui-monospace, monospace; font-size: 9px; }
+.incident-status { display: inline-flex; padding: 5px 8px; border-radius: 999px; background: #edf2ee; color: #425a4e; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.status-open { background: #eaf2ec; color: #286044; }
+.status-in_progress { background: #fff3d9; color: #805a19; }
+.status-resolved { background: #e8eff8; color: #355d84; }
+.status-discarded { background: #f4eded; color: #855454; }
+.status-update-control { display: block; margin-top: 7px; }
+.status-update-control select { min-height: 28px; padding: 3px 6px; font-size: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .rate-control { display: flex; align-items: center; gap: 5px; }
 .rate-control input { width: 90px; height: 31px; padding: 0 7px; font-size: 11px; }
 .small-action, .status-action { padding: 7px 9px; border: 1px solid #d7e1d9; border-radius: 4px; background: #fff; color: var(--green); cursor: pointer; font-size: 10px; font-weight: 650; white-space: nowrap; }
@@ -94,8 +155,10 @@ table { width: 100%; border-collapse: collapse; text-align: left; }
 th { padding: 10px; border-bottom: 1px solid var(--line); background: #fbfcfa; color: #75817c; font-size: 10px; }
 td { padding: 11px 10px; border-bottom: 1px solid #edf0ec; color: #58665f; font-size: 11px; }
 @media (max-width: 1050px) { .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .breakdowns { grid-template-columns: 1fr; } }
+@media (max-width: 1050px) { .incident-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .incident-list-toolbar { align-items: flex-start; flex-direction: column; } .incident-filters { width: 100%; } .incident-filters label { flex: 1; } }
 @media (max-width: 720px) { .sidebar { width: 185px; flex-basis: 185px; padding: 20px 12px; } .topbar { padding: 0 18px; } .content { padding: 28px 18px; } .page-heading { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 520px) { .shell { display: block; } .sidebar { position: static; width: 100%; height: auto; } .brand { margin-bottom: 18px; } .side-context, .side-footer, .nav-label { display: none; } .metrics-grid { grid-template-columns: 1fr; } .upload-controls { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 720px) { .supplier-toolbar { flex-direction: column; } .supplier-toolbar .card-heading { padding-top: 0; } .supplier-filters { width: 100%; } .supplier-filters label { flex: 1; } .supplier-filters select { min-width: 0; width: 100%; } }
 @media (max-width: 520px) { .supplier-form-grid { grid-template-columns: 1fr; } .supplier-filters { flex-direction: column; } }
+@media (max-width: 600px) { .incident-form-grid, .incident-summary-grid { grid-template-columns: 1fr; } .incident-field-wide { grid-column: auto; } .incident-filters { flex-direction: column; } .incident-filters label { width: 100%; } .section-title-row { align-items: flex-start; flex-direction: column; } }
 body:has(.auth-page) .sidebar { display: none; }
