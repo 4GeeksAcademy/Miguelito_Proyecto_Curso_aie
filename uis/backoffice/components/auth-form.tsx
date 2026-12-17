@@ -51,8 +51,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       else await auth.login(email, password);
       router.replace("/");
       router.refresh();
-    } catch (cause) {
-      setError(cause instanceof TypeError ? "No se pudo conectar con el servicio. Inténtalo de nuevo." : cause instanceof Error ? cause.message : "Ha ocurrido un error. Inténtalo de nuevo.");
+    } catch {
+      setError("No se pudo completar el acceso. Comprueba tus datos e inténtalo de nuevo.");
       setSubmitting(false);
     }
   }

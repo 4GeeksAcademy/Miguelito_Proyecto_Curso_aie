@@ -50,13 +50,9 @@ export function StatusControl({
       setStatus(nextStatus);
       setMessage("Estado actualizado.");
       router.refresh();
-    } catch (error) {
+    } catch {
       setHasError(true);
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar el estado. Inténtalo de nuevo.",
-      );
+      setMessage("No se pudo actualizar el estado. Vuelve a seleccionar el estado para reintentar.");
     } finally {
       setIsSaving(false);
     }
@@ -108,13 +104,9 @@ export function StageControl({
       setStage(nextStage);
       setMessage("Etapa actualizada.");
       router.refresh();
-    } catch (error) {
+    } catch {
       setHasError(true);
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar la etapa. Inténtalo de nuevo.",
-      );
+      setMessage("No se pudo actualizar la etapa. Vuelve a seleccionar la etapa para reintentar.");
     } finally {
       setIsSaving(false);
     }

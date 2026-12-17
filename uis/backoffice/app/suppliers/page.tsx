@@ -13,8 +13,6 @@ type Supplier = {
   status: SupplierStatus;
   updated_at: string;
 };
-type ApiError = { detail?: string };
-
 type SupplierDraft = {
   name: string;
   country: string;
@@ -39,13 +37,8 @@ const INITIAL_DRAFT: SupplierDraft = {
   status: "active",
 };
 
-async function readApiError(response: Response, fallback: string): Promise<Error> {
-  try {
-    const body = await response.json() as ApiError;
-    return new Error(body.detail ?? fallback);
-  } catch {
-    return new Error(fallback);
-  }
+function readApiError(_response: Response, fallback: string): Error {
+  return new Error(fallback);
 }
 
 function formatTimestamp(timestamp: string): string {
@@ -71,6 +64,7 @@ export default function SuppliersPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [canRetryLoad, setCanRetryLoad] = useState(false);
   const [notice, setNotice] = useState("");
   const [rateDrafts, setRateDrafts] = useState<Record<number, string>>({});
   const [busyIds, setBusyIds] = useState<number[]>([]);
@@ -78,17 +72,19 @@ export default function SuppliersPage() {
   const loadSuppliers = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError("");
+    setCanRetryLoad(false);
     const params = new URLSearchParams();
     if (country) params.set("country", country);
     if (category) params.set("category", category);
     const query = params.toString();
     try {
       const response = await api(`/suppliers${query ? `?${query}` : ""}`, { signal });
-      if (!response.ok) throw await readApiError(response, "No se pudo cargar el directorio de proveedores.");
+      if (!response.ok) throw readApiError(response, "No se pudo cargar el directorio de proveedores.");
       setSuppliers(await response.json() as Supplier[]);
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") return;
-      setError(cause instanceof Error ? cause.message : "Error al conectar con la API de proveedores.");
+      setError("No se pudo cargar el directorio de proveedores. Comprueba tu conexión e inténtalo de nuevo.");
+      setCanRetryLoad(true);
       setSuppliers([]);
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -116,6 +112,7 @@ export default function SuppliersPage() {
     event.preventDefault();
     setError("");
     setNotice("");
+    setCanRetryLoad(false);
     const parsedRate = Number(draft.rate);
     if (!draft.name.trim() || !draft.country.trim() || draft.categories.length === 0 || !Number.isFinite(parsedRate) || parsedRate <= 0) {
       setError("Completa nombre y país, selecciona al menos una categoría e indica una tarifa mayor que 0.");
@@ -129,7 +126,7 @@ export default function SuppliersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...draft, name: draft.name.trim(), rate: parsedRate }),
       });
-      if (!response.ok) throw await readApiError(response, response.status === 422 ? "La API rechazó los datos. Revisa los campos e inténtalo de nuevo." : "No se pudo crear el proveedor.");
+      if (!response.ok) throw readApiError(response, response.status === 422 ? "La API rechazó los datos. Revisa los campos e inténtalo de nuevo." : "No se pudo crear el proveedor.");
       const created = await response.json() as Supplier;
       setDraft(INITIAL_DRAFT);
       setShowForm(false);
@@ -137,8 +134,8 @@ export default function SuppliersPage() {
       if ((!country || created.country.toLowerCase() === country.toLowerCase()) && (!category || created.categories.some((item) => item.toLowerCase() === category.toLowerCase()))) {
         setSuppliers((current) => [created, ...current]);
       }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Error al crear el proveedor.");
+    } catch {
+      setError("No se pudo crear el proveedor. Comprueba los datos e inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -152,6 +149,7 @@ export default function SuppliersPage() {
     }
     setError("");
     setNotice("");
+    setCanRetryLoad(false);
     setBusyIds((current) => [...current, supplier.id]);
     try {
       const response = await api(`/suppliers/${supplier.id}/rate`, {
@@ -159,13 +157,13 @@ export default function SuppliersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rate: updatedRate }),
       });
-      if (!response.ok) throw await readApiError(response, "No se pudo actualizar la tarifa.");
+      if (!response.ok) throw readApiError(response, "No se pudo actualizar la tarifa.");
       const updated = await response.json() as Supplier;
       setSuppliers((current) => current.map((item) => item.id === updated.id ? updated : item));
       setRateDrafts((current) => ({ ...current, [updated.id]: String(updated.rate) }));
       setNotice(`Tarifa de ${updated.name} actualizada.`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Error al actualizar la tarifa.");
+    } catch {
+      setError("No se pudo actualizar la tarifa. Inténtalo de nuevo.");
     } finally {
       setBusyIds((current) => current.filter((id) => id !== supplier.id));
     }
@@ -178,6 +176,7 @@ export default function SuppliersPage() {
     const optimisticTimestamp = new Date().toISOString();
     setError("");
     setNotice("");
+    setCanRetryLoad(false);
     setSuppliers((current) => current.map((item) => item.id === supplier.id ? { ...item, status: nextStatus, updated_at: optimisticTimestamp } : item));
     setBusyIds((current) => [...current, supplier.id]);
     try {
@@ -186,13 +185,13 @@ export default function SuppliersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
-      if (!response.ok) throw await readApiError(response, "No se pudo actualizar el estado.");
+      if (!response.ok) throw readApiError(response, "No se pudo actualizar el estado.");
       const updated = await response.json() as Supplier;
       setSuppliers((current) => current.map((item) => item.id === updated.id ? updated : item));
       setNotice(`Estado de ${updated.name} actualizado.`);
-    } catch (cause) {
+    } catch {
       setSuppliers((current) => current.map((item) => item.id === supplier.id ? { ...item, status: previousStatus, updated_at: previousTimestamp } : item));
-      setError(cause instanceof Error ? cause.message : "Error al actualizar el estado.");
+      setError("No se pudo actualizar el estado. Inténtalo de nuevo.");
     } finally {
       setBusyIds((current) => current.filter((id) => id !== supplier.id));
     }
@@ -216,7 +215,7 @@ export default function SuppliersPage() {
           </button>
         </div>
 
-        {error && <div className="alert" role="alert">{error}</div>}
+        {error && <div className="alert" role="alert">{error} {canRetryLoad && <button type="button" onClick={() => void loadSuppliers()}>Volver a intentar</button>}</div>}
         {notice && <div className="notice" role="status">{notice}</div>}
 
         {showForm && (
@@ -272,7 +271,7 @@ export default function SuppliersPage() {
               </label>
             </div>
           </div>
-          {loading ? <p className="empty supplier-empty">Cargando proveedores…</p> : suppliers.length === 0 ? (
+          {loading ? <p className="empty supplier-empty">Cargando proveedores…</p> : error ? null : suppliers.length === 0 ? (
             <p className="empty supplier-empty">No hay proveedores para los filtros seleccionados.</p>
           ) : (
             <div className="table-wrap">

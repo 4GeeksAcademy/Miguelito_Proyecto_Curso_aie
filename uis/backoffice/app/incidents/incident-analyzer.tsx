@@ -62,10 +62,10 @@ export default function IncidentAnalyzer() {
     try {
       const response = await api("/api/incidents/analyze", { method: "POST", body });
       const payload = await response.json() as AnalysisResponse | { detail?: string };
-      if (!response.ok) throw new Error("detail" in payload ? payload.detail ?? "No se pudo analizar el fichero." : "No se pudo analizar el fichero.");
+      if (!response.ok) throw new Error("No se pudo analizar el fichero. Comprueba el CSV e inténtalo de nuevo.");
       setResult(payload as AnalysisResponse);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Error al conectar con la API de incidencias.");
+    } catch {
+      setError("No se pudo analizar el fichero. Comprueba tu conexión e inténtalo de nuevo.");
       setResult(null);
     } finally {
       setBusy(false);
@@ -78,8 +78,7 @@ export default function IncidentAnalyzer() {
     try {
       const response = await api("/api/incidents/results/export");
       if (!response.ok) {
-        const payload = await response.json().catch(() => null) as { detail?: string } | null;
-        throw new Error(payload?.detail ?? "No se pudo descargar el archivo.");
+        throw new Error("No se pudo descargar el archivo.");
       }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
@@ -87,8 +86,8 @@ export default function IncidentAnalyzer() {
       link.download = "results.csv";
       link.click();
       URL.revokeObjectURL(url);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Error al descargar los resultados.");
+    } catch {
+      setError("No se pudo descargar el archivo. Inténtalo de nuevo.");
     } finally {
       setDownloading(false);
     }
@@ -112,7 +111,7 @@ export default function IncidentAnalyzer() {
           <p className="hint">Formato esperado: incidents-HEALTHCORE.csv. El fichero solo se procesa en memoria.</p>
         </form>
 
-        {error && <div className="alert" role="alert">{error}</div>}
+        {error && <div className="alert" role="alert">{error} {result ? <button type="button" onClick={() => void downloadResults()}>Reintentar descarga</button> : file ? <button type="button" onClick={() => { const form = document.querySelector<HTMLFormElement>(".upload-card"); form?.requestSubmit(); }}>Reintentar análisis</button> : null}</div>}
         {!result && !error && <div className="empty-state">Selecciona un CSV y ejecuta el análisis para ver sus resultados.</div>}
 
         {result && <>
