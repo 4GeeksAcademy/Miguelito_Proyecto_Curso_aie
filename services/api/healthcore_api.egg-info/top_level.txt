@@ -1,0 +1,12 @@
+auth_dependencies
+auth_schemas
+config
+database
+incidents
+mailer
+models
+password_reset_service
+profile_service
+security
+seed
+user_service

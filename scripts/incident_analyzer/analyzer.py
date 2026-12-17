@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 import json
-import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
@@ -16,28 +15,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, TextIO
 
-REQUIRED_FIELDS = (
-    "incident_id",
-    "created_at",
-    "clinic_id",
-    "category",
-    "status",
-    "priority",
-    "customer_id",
-    "customer_email",
+from packages.shared.incidents import (
+    REQUIRED_CSV_FIELDS as REQUIRED_FIELDS,
+    elapsed_hours as _elapsed_hours,
+    validate_csv_incident_row as _validate_row,
 )
-OPTIONAL_FIELDS = ("resolved_at", "satisfaction_score", "description")
-CATEGORIES = {
-    "queja_atencion",
-    "solicitud_cita",
-    "solicitud_documentacion",
-    "fallo_facturacion",
-    "fallo_operativo",
-}
-STATUSES = {"abierto", "cerrado", "descartado", "en_progreso"}
-PRIORITIES = {"baja", "media", "alta", "critica"}
-INCIDENT_ID_RE = re.compile(r"^INC-\d{5}$")
-EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 @dataclass
@@ -75,93 +57,6 @@ class AnalysisResult:
             "resolved_count": self.resolved_count,
             "errors": self.errors,
         }
-
-
-def _parse_iso8601(value: str) -> datetime:
-    """Parse an ISO 8601 date-time, including a trailing Z."""
-    normalized = value.strip()
-    if normalized.endswith(("Z", "z")):
-        normalized = normalized[:-1] + "+00:00"
-    parsed = datetime.fromisoformat(normalized)
-    if "T" not in normalized and " " not in normalized:
-        raise ValueError("se requiere fecha y hora ISO 8601")
-    return parsed
-
-
-def _elapsed_hours(start: datetime, end: datetime) -> float:
-    """Subtract datetimes with consistent timezone handling."""
-    if start.utcoffset() is None and end.utcoffset() is not None:
-        start = start.replace(tzinfo=end.tzinfo)
-    elif start.utcoffset() is not None and end.utcoffset() is None:
-        end = end.replace(tzinfo=start.tzinfo)
-    return (end - start).total_seconds() / 3600
-
-
-def _validate_row(row: dict[str, str | None], seen_ids: set[str]) -> tuple[list[str], datetime | None, datetime | None]:
-    reasons: list[str] = []
-    incident_id = (row.get("incident_id") or "").strip()
-
-    for field_name in REQUIRED_FIELDS:
-        if not (row.get(field_name) or "").strip():
-            reasons.append(f"campo obligatorio vacío: {field_name}")
-
-    if incident_id:
-        if not INCIDENT_ID_RE.fullmatch(incident_id):
-            reasons.append("formato inválido: incident_id (esperado INC-XXXXX)")
-        if incident_id in seen_ids:
-            reasons.append("incident_id duplicado")
-        else:
-            # Reserve the first appearance even if some other field is invalid.
-            seen_ids.add(incident_id)
-
-    category = (row.get("category") or "").strip()
-    if category and category not in CATEGORIES:
-        reasons.append("category fuera de catálogo")
-    status = (row.get("status") or "").strip()
-    if status and status not in STATUSES:
-        reasons.append("status fuera de catálogo")
-    priority = (row.get("priority") or "").strip()
-    if priority and priority not in PRIORITIES:
-        reasons.append("priority fuera de catálogo")
-
-    clinic_id = (row.get("clinic_id") or "").strip()
-    if clinic_id and not (clinic_id.startswith("US-") or clinic_id.startswith("UK-")):
-        reasons.append("clinic_id debe tener prefijo US- o UK-")
-
-    email = (row.get("customer_email") or "").strip()
-    if email and not EMAIL_RE.fullmatch(email):
-        reasons.append("formato inválido: customer_email")
-
-    created_at: datetime | None = None
-    created_value = (row.get("created_at") or "").strip()
-    if created_value:
-        try:
-            created_at = _parse_iso8601(created_value)
-        except ValueError:
-            reasons.append("fecha inválida: created_at (ISO 8601)")
-
-    resolved_at: datetime | None = None
-    resolved_value = (row.get("resolved_at") or "").strip()
-    if status == "cerrado" and not resolved_value:
-        reasons.append("resolved_at obligatorio para status cerrado")
-    if resolved_value:
-        try:
-            resolved_at = _parse_iso8601(resolved_value)
-        except ValueError:
-            reasons.append("fecha inválida: resolved_at (ISO 8601)")
-        if created_at and resolved_at and _elapsed_hours(created_at, resolved_at) < 0:
-            reasons.append("resolved_at anterior a created_at")
-
-    score_value = (row.get("satisfaction_score") or "").strip()
-    if score_value:
-        try:
-            score = int(score_value)
-            if str(score) != score_value or not 1 <= score <= 5:
-                raise ValueError
-        except ValueError:
-            reasons.append("satisfaction_score debe ser un entero entre 1 y 5")
-
-    return reasons, created_at, resolved_at
 
 
 def analyze_csv(

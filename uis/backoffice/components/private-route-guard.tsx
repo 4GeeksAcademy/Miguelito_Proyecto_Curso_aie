@@ -41,7 +41,8 @@ export function PrivateRouteGuard({ children }: { children: ReactNode }) {
     <aside className="sidebar">
       <Link className="brand" href="/"><span className="brand-mark">H</span><span>HealthCore</span></Link>
       <p className="nav-label">OPERACIONES</p>
-      <Link className="nav-link" href="/incidents">Analizador de incidencias</Link>
+      <Link className="nav-link" href="/incidents">Gestor de incidencias</Link>
+      <Link className="nav-link nav-link-secondary" href="/incidents/analyzer">Analizador CSV</Link>
       <Link className="nav-link" href="/suppliers">Proveedores</Link>
       <AccountNavigation />
       <div className="side-context"><span /> Datos sintéticos y agregados</div>
