@@ -45,10 +45,12 @@ export function ChangePasswordForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
       });
-      if (response.status === 401) return;
+      if (response.status === 401) {
+        setError("Tu sesión ha caducado. Inicia sesión de nuevo e inténtalo otra vez.");
+        return;
+      }
       if (!response.ok) {
-        const message = await readError(response);
-        setError(response.status === 400 ? message : `No se pudo cambiar la contraseña. ${message}`);
+        setError(response.status === 400 ? "La contraseña actual no es correcta o la nueva no cumple los requisitos." : "No se pudo cambiar la contraseña. Comprueba los datos e inténtalo de nuevo.");
         return;
       }
       form.reset();
@@ -74,15 +76,4 @@ export function ChangePasswordForm() {
       </form>
     </section>
   );
-}
-
-async function readError(response: Response): Promise<string> {
-  try {
-    const body = await response.json() as { detail?: unknown; message?: unknown };
-    if (typeof body.detail === "string") return body.detail;
-    if (typeof body.message === "string") return body.message;
-  } catch {
-    // Use a clear generic message when the server response is not JSON.
-  }
-  return "Revisa los datos e inténtalo de nuevo.";
 }

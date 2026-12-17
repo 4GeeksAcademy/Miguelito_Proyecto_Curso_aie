@@ -31,13 +31,9 @@ export function NoteComposer({ candidateId, apiBaseUrl }: NoteComposerProps) {
       setContent("");
       setMessage("Nota añadida.");
       router.refresh();
-    } catch (error) {
+    } catch {
       setHasError(true);
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo añadir la nota. Inténtalo de nuevo.",
-      );
+      setMessage("No se pudo añadir la nota. Vuelve a enviarla para reintentar.");
     } finally {
       setIsSubmitting(false);
     }

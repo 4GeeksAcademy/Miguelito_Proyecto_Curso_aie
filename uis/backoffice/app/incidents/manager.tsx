@@ -70,17 +70,11 @@ function friendlyApiMessage(payload: unknown, fallback: string): string {
     const detail = (payload as { detail?: unknown }).detail;
     if (typeof detail === "string") {
       if (detail.toLowerCase().includes("no se encontró")) return "No se encontró la incidencia solicitada.";
-      if (detail.toLowerCase().includes("transición") || detail.toLowerCase().includes("estado final")) return detail;
+      if (detail.toLowerCase().includes("transición") || detail.toLowerCase().includes("estado final")) return "No se puede aplicar ese cambio de estado. Actualiza la página e inténtalo de nuevo.";
       return fallback;
     }
   }
   return fallback;
-}
-
-function caughtMessage(cause: unknown, fallback: string): string {
-  // Browser fetch TypeErrors expose implementation details such as "Failed to fetch".
-  if (cause instanceof TypeError) return fallback;
-  return cause instanceof Error ? cause.message : fallback;
 }
 
 function statusLabel(status: string): string {
@@ -113,9 +107,16 @@ function parseFieldErrors(payload: unknown): FieldErrors {
   if (!payload || typeof payload !== "object" || !("detail" in payload)) return {};
   const detail = (payload as { detail?: { errors?: Array<{ field?: string; message?: string }> } }).detail;
   const errors: FieldErrors = {};
+  const safeMessages: Record<keyof FieldErrors, string> = {
+    title: "Revisa el título.",
+    description: "Revisa la descripción.",
+    category: "Selecciona una categoría válida.",
+    origin: "Selecciona un origen válido.",
+    branch: "Selecciona una sede válida.",
+  };
   for (const error of detail?.errors ?? []) {
-    if (error.field && error.message && ["title", "description", "category", "origin", "branch"].includes(error.field)) {
-      errors[error.field as keyof FieldErrors] = error.message;
+    if (error.field && error.field in safeMessages) {
+      errors[error.field as keyof FieldErrors] = safeMessages[error.field as keyof FieldErrors];
     }
   }
   return errors;
@@ -233,8 +234,8 @@ export default function IncidentManager() {
       setFieldErrors({});
       setSuccess("Incidencia registrada correctamente.");
       await Promise.all([loadIncidents(), loadSummary()]);
-    } catch (cause) {
-      setFormError(caughtMessage(cause, "No se pudo registrar la incidencia. Comprueba la conexión e inténtalo de nuevo."));
+    } catch {
+      setFormError("No se pudo registrar la incidencia. Comprueba la conexión e inténtalo de nuevo.");
     } finally {
       setSubmitting(false);
     }
@@ -257,9 +258,9 @@ export default function IncidentManager() {
       setIncidents((current) => current.map((item) => item.id === updated.id ? updated : item));
       await Promise.all([loadIncidents(), loadSummary()]);
       setListNotice("Estado de la incidencia actualizado.");
-    } catch (cause) {
+    } catch {
       setIncidents((current) => current.map((item) => item.id === incident.id ? { ...item, status: previousStatus } : item));
-      setListNotice(caughtMessage(cause, "No se pudo actualizar el estado. Se restauró el valor anterior."));
+      setListNotice("No se pudo actualizar el estado. Se restauró el valor anterior.");
     } finally {
       setBusyIds((current) => current.filter((id) => id !== incident.id));
     }

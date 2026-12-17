@@ -31,12 +31,8 @@ export function NoteDeleteButton({
       await deleteCandidateNote(apiBaseUrl, candidateId, noteId);
 
       router.refresh();
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo eliminar la nota. Inténtalo de nuevo.",
-      );
+    } catch {
+      setErrorMessage("No se pudo eliminar la nota. Pulsa «Eliminar» para volver a intentarlo.");
     } finally {
       setIsDeleting(false);
     }

@@ -13,6 +13,7 @@ const api = createApiClient(
 export function ForgotPasswordForm({ appLabel }: { appLabel: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,19 +22,24 @@ export function ForgotPasswordForm({ appLabel }: { appLabel: string }) {
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     setSubmitting(true);
+    setError("");
     try {
-      await api("/auth/forgot-password", {
+      const response = await api("/auth/forgot-password", {
         method: "POST",
         protected: false,
         redirectOnUnauthorized: false,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
+      if (!response.ok) {
+        setError("No pudimos completar la solicitud. Comprueba tu conexión e inténtalo de nuevo.");
+        return;
+      }
+      setSubmitted(true);
     } catch {
-      // Keep the result neutral even when the request cannot be completed.
+      setError("No pudimos conectar con el servicio. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setSubmitting(false);
-      setSubmitted(true);
     }
   }
 
@@ -48,11 +54,12 @@ export function ForgotPasswordForm({ appLabel }: { appLabel: string }) {
           <p className="auth-success" role="status">Si esa dirección está registrada, recibirás un enlace en breve.</p>
         ) : (
           <form className="auth-form" onSubmit={submit}>
+            {error && <p className="auth-error" role="alert">{error}</p>}
             <fieldset className="auth-form-fields" disabled={submitting}>
               <label className="auth-field">Correo electrónico<input name="email" type="email" autoComplete="email" required /></label>
             </fieldset>
             <button className="auth-submit" type="submit" disabled={submitting || submitted}>
-              {submitting ? "Enviando..." : "Enviar instrucciones"}
+              {submitting ? "Enviando..." : error ? "Reintentar envío" : "Enviar instrucciones"}
             </button>
           </form>
         )}
@@ -99,11 +106,11 @@ export function ResetPasswordForm({ appLabel }: { appLabel: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, new_password: newPassword }),
       });
-      if (!response.ok) throw new Error(await getResetError(response));
+      if (!response.ok) throw new Error("El enlace no es válido, ha caducado o ya se utilizó.");
       router.replace("/login?password-reset=success");
       router.refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo restablecer la contraseña.");
+    } catch {
+      setError("No se pudo restablecer la contraseña. Comprueba el enlace e inténtalo de nuevo.");
       setSubmitting(false);
     }
   }
@@ -134,14 +141,4 @@ export function ResetPasswordForm({ appLabel }: { appLabel: string }) {
       </section>
     </main>
   );
-}
-
-async function getResetError(response: Response): Promise<string> {
-  try {
-    const body = await response.json() as { detail?: unknown };
-    if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
-  } catch {
-    // Use the standard link error when the response has no JSON body.
-  }
-  return "El enlace no es válido, ha caducado o ya se utilizó.";
 }

@@ -27,7 +27,7 @@ function trackerRequest(path: string, options: RequestInit = {}) {
 
 function throwForApiError(response: Response, message?: (status: number) => string) {
   if (!response.ok) {
-    throw new Error(message ? message(response.status) : `La API respondió con el estado ${response.status}.`);
+    throw new Error(message ? message(response.status) : "No se pudo completar la solicitud. Inténtalo de nuevo.");
   }
 }
 
@@ -43,7 +43,7 @@ export async function getAllCandidates(): Promise<Candidate[]> {
 
     const result = (await response.json()) as RecordsResponse;
     if (!Array.isArray(result.data)) {
-      throw new Error("La respuesta de /records no contiene una lista válida.");
+      throw new Error("No se pudo cargar la lista de candidaturas. Inténtalo de nuevo.");
     }
 
     total = result.total;
@@ -69,11 +69,11 @@ export async function getCandidateById(
 
 export async function getCandidateNotes(id: string): Promise<CandidateNote[]> {
   const response = await trackerRequest(`records/${encodeURIComponent(id)}/notes`, { cache: "no-store" });
-  throwForApiError(response, (status) => `No se pudieron cargar las notas (HTTP ${status}).`);
+  throwForApiError(response, () => "No se pudieron cargar las notas. Inténtalo de nuevo.");
 
   const result = (await response.json()) as NotesResponse;
   if (!Array.isArray(result.data)) {
-    throw new Error("La respuesta de notas no contiene una lista válida.");
+    throw new Error("No se pudieron cargar las notas. Inténtalo de nuevo.");
   }
 
   return result.data;
@@ -95,7 +95,7 @@ export async function saveCandidate(
   });
   throwForApiError(
     response,
-    (status) => `La API respondió con el estado ${status}. Revisa los datos e inténtalo de nuevo.`,
+    () => "No se pudo guardar la candidatura. Revisa los datos e inténtalo de nuevo.",
   );
 
   if (mode === "edit") return {};

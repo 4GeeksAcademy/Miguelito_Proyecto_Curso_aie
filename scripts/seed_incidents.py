@@ -126,8 +126,7 @@ def print_report(result: dict[str, object]) -> None:
     if rejected_rows:
         print("Filas rechazadas:")
         for error in rejected_rows:
-            identifier = error["incident_id"] or "sin incident_id"
-            print(f"  fila {error['row']} [{identifier}]: {error['reason']}")
+            print(f"  fila {error['row']}: {error['reason']}")
 
     print("Conteos insertados por status:")
     for status, count in result["status_counts"].items():
@@ -147,8 +146,15 @@ def main() -> None:
         help="CSV histórico (por defecto: data/incidents-HEALTHCORE.csv)",
     )
     args = parser.parse_args()
-    report = seed_incidents(args.csv_path)
-    print_report(report)
+    try:
+        report = seed_incidents(args.csv_path)
+        print_report(report)
+    except (OSError, csv.Error, UnicodeError, ValueError):
+        print("Error: no se pudo leer o procesar el CSV de incidencias.", file=sys.stderr)
+        raise SystemExit(1) from None
+    except Exception:
+        print("Error crítico durante la carga de incidencias.", file=sys.stderr)
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

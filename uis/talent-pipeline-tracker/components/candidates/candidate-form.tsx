@@ -98,11 +98,9 @@ export function CandidateFormPage({
         setCreatedCandidateId(result.id ?? null);
         formElement.reset();
       }
-    } catch (error) {
+    } catch {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar la candidatura. Inténtalo de nuevo.",
+        "No se pudo guardar la candidatura. Comprueba los datos e inténtalo de nuevo.",
       );
     } finally {
       setIsSubmitting(false);

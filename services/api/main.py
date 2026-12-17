@@ -65,8 +65,13 @@ async def authenticate_incident_routes(request: Request, call_next):
 
 @app.exception_handler(Exception)
 async def handle_unexpected_error(request: Request, exc: Exception):
-	"""Log server-side details while returning a safe generic error to clients."""
-	logger.exception("Unhandled API error for %s %s", request.method, request.url.path)
+	"""Log safe error metadata while returning a generic response to clients."""
+	logger.error(
+		"Unhandled API error for %s %s (%s)",
+		request.method,
+		request.url.path,
+		type(exc).__name__,
+	)
 	return JSONResponse(
 		{"detail": "Error interno del servidor."},
 		status_code=500,

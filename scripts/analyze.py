@@ -17,6 +17,10 @@ if __name__ == "__main__":
     if arguments:
         input_path = Path(arguments[0])
         sample_path = ROOT / "data" / input_path.name
-        if not input_path.exists() and not input_path.is_absolute() and sample_path.is_file():
-            arguments[0] = str(sample_path)
+        try:
+            if not input_path.exists() and not input_path.is_absolute() and sample_path.is_file():
+                arguments[0] = str(sample_path)
+        except OSError:
+            print("Error: no se pudo comprobar el fichero de entrada.", file=sys.stderr)
+            raise SystemExit(1) from None
     raise SystemExit(main(arguments))
