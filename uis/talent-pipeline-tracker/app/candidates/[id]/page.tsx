@@ -44,8 +44,8 @@ export default async function CandidatePage({
 
   try {
     candidate = await getCandidateById(id);
-    } catch {
-      errorMessage = "Comprueba tu conexión e inténtalo de nuevo.";
+  } catch {
+    errorMessage = "Comprueba tu conexión e inténtalo de nuevo.";
   }
 
   if (!candidate && !errorMessage) notFound();

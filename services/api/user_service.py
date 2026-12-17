@@ -1,5 +1,6 @@
 """TinyDB persistence and business rules for user accounts."""
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -31,6 +32,7 @@ except ImportError:  # Direct imports when running from services/api.
 
 _USER_PUBLIC_FIELDS = ("id", "email", "is_active", "role", "created_at")
 _PROFILE_PUBLIC_FIELDS = ("id", "user_id", "name", "phone", "address")
+logger = logging.getLogger(__name__)
 
 
 def _as_mapping(data: Any) -> dict[str, Any]:
@@ -92,11 +94,12 @@ def create_user(data: UserCreate | dict[str, Any]) -> UserResponse:
         "role": UserRole.USER.value,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    user_id = users_table.insert(user_record)
-    user_record["id"] = user_id
-    users_table.update({"id": user_id}, doc_ids=[user_id])
-
+    user_id: int | None = None
     try:
+        user_id = users_table.insert(user_record)
+        user_record["id"] = user_id
+        users_table.update({"id": user_id}, doc_ids=[user_id])
+
         profile_input = ProfileCreate(
             user_id=user_id,
             name=payload.get("name"),
@@ -112,8 +115,16 @@ def create_user(data: UserCreate | dict[str, Any]) -> UserResponse:
         profile_id = profiles_table.insert(profile_record)
         profiles_table.update({"id": profile_id}, doc_ids=[profile_id])
     except Exception:
-        # TinyDB does not offer multi-table transactions; compensate if profile creation fails.
-        users_table.remove(doc_ids=[user_id])
+        # TinyDB does not offer transactions; independently compensate both tables.
+        if user_id is not None:
+            try:
+                profiles_table.remove(lambda profile: profile.get("user_id") == user_id)
+            except Exception:
+                logger.error("Could not remove a partial profile during registration rollback")
+            try:
+                users_table.remove(doc_ids=[user_id])
+            except Exception:
+                logger.error("Could not remove a partial user during registration rollback")
         raise
 
     return _user_response(user_record)

@@ -12,6 +12,7 @@ import argparse
 import csv
 import json
 import resource
+import sys
 import tempfile
 import time
 import tracemalloc
@@ -145,12 +146,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--records", type=int, default=1_000_000, help="Filas sintéticas (por defecto: 1.000.000)")
     parser.add_argument("--report", type=Path, help="Guardar el informe JSON minimizado en esta ruta")
     args = parser.parse_args(argv)
-    report = run_benchmark(args.records)
-    output = json.dumps(report, ensure_ascii=False, indent=2)
-    print(output)
-    if args.report:
-        args.report.write_text(output + "\n", encoding="utf-8")
-    return 0
+    try:
+        report = run_benchmark(args.records)
+        output = json.dumps(report, ensure_ascii=False, indent=2)
+        print(output)
+        if args.report:
+            args.report.write_text(output + "\n", encoding="utf-8")
+        return 0
+    except (OSError, UnicodeError, ValueError, RuntimeError):
+        print("Error: no se pudo completar el benchmark o guardar el informe.", file=sys.stderr)
+        return 1
+    except Exception:
+        print("Error crítico durante el benchmark.", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

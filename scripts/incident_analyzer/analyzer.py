@@ -212,6 +212,7 @@ def write_aggregate_csv(result: AnalysisResult, destination: str | Path | TextIO
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
+    from contextlib import ExitStack
 
     parser = argparse.ArgumentParser(description="Valida y analiza incidencias sin exponer PII.")
     parser.add_argument("input_csv", type=Path, help="Fichero CSV de incidencias")
@@ -224,35 +225,44 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    error_stream = args.errors_jsonl.open("w", encoding="utf-8") if args.errors_jsonl else None
     try:
-        def write_error(error: dict[str, str | int | None]) -> None:
-            assert error_stream is not None
-            error_stream.write(json.dumps(error, ensure_ascii=False) + "\n")
+        with ExitStack() as stack:
+            error_stream = (
+                stack.enter_context(args.errors_jsonl.open("w", encoding="utf-8"))
+                if args.errors_jsonl
+                else None
+            )
 
-        result = analyze_csv(
-            args.input_csv,
-            collect_errors=error_stream is None,
-            error_handler=write_error if error_stream else None,
-        )
-    finally:
-        if error_stream:
-            error_stream.close()
+            def write_error(error: dict[str, str | int | None]) -> None:
+                assert error_stream is not None
+                error_stream.write(json.dumps(error, ensure_ascii=False) + "\n")
 
-    print_console_report(result)
-    summary = json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
-    if args.json_out:
-        args.json_out.write_text(summary + "\n", encoding="utf-8")
-    if args.aggregate_csv:
-        write_aggregate_csv(result, args.aggregate_csv)
-    try:
-        answer = input("¿Deseas exportar los resultados a CSV? [s / n] ").strip().lower()
-    except EOFError:
-        answer = "n"
-    if answer == "s":
-        write_aggregate_csv(result, Path("results.csv"))
-        print("Resultados guardados en results.csv")
-    return 0
+            result = analyze_csv(
+                args.input_csv,
+                collect_errors=error_stream is None,
+                error_handler=write_error if error_stream else None,
+            )
+
+        print_console_report(result)
+        summary = json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
+        if args.json_out:
+            args.json_out.write_text(summary + "\n", encoding="utf-8")
+        if args.aggregate_csv:
+            write_aggregate_csv(result, args.aggregate_csv)
+        try:
+            answer = input("¿Deseas exportar los resultados a CSV? [s / n] ").strip().lower()
+        except EOFError:
+            answer = "n"
+        if answer == "s":
+            write_aggregate_csv(result, Path("results.csv"))
+            print("Resultados guardados en results.csv")
+        return 0
+    except (OSError, csv.Error, UnicodeError, ValueError):
+        print("Error: no se pudo leer, validar o escribir uno de los archivos de entrada/salida.", file=sys.stderr)
+        return 1
+    except Exception:
+        print("Error crítico durante el análisis.", file=sys.stderr)
+        return 1
 
 
 def print_console_report(result: AnalysisResult) -> None:
