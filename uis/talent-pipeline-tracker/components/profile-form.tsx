@@ -47,8 +47,8 @@ export function ProfileForm() {
     try {
       const saved = await profile.updateProfile({ name: name.trim() || null, phone: phone.trim() || null, address: address.trim() || null });
       if (saved) setSuccess("Los cambios se guardaron correctamente.");
-    } catch (cause) {
-      setError(cause instanceof TypeError ? "No se pudo conectar con el servicio. Inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo guardar el perfil.");
+    } catch {
+      setError("No se pudo guardar el perfil. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }

@@ -12,9 +12,8 @@ export default async function Home() {
 
   try {
     candidates = await getAllCandidates();
-  } catch (error) {
-    errorMessage =
-      error instanceof Error ? error.message : "Error desconocido al cargar los datos.";
+  } catch {
+    errorMessage = "No se pudieron cargar las candidaturas. Comprueba tu conexión e inténtalo de nuevo.";
   }
 
   return (

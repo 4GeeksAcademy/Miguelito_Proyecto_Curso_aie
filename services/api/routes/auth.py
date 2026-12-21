@@ -1,9 +1,11 @@
 """Authentication endpoints for bearer-token login and current-user profile."""
 
+import json
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError
 
 try:  # Package imports from repository root.
     from ..auth_dependencies import get_current_user
@@ -33,6 +35,7 @@ except ImportError:  # Direct `uvicorn main:app` from services/api.
     from user_service import get_user_by_email, update_user_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
 
 
 class LoginRequest(BaseModel):
@@ -108,7 +111,7 @@ async def login(request: Request) -> dict[str, str]:
             )
     except HTTPException:
         raise
-    except Exception as error:
+    except (json.JSONDecodeError, UnicodeDecodeError, ValidationError) as error:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Invalid login credentials payload",
@@ -127,9 +130,10 @@ def forgot_password(payload: ForgotPasswordRequest) -> dict[str, str]:
         reset_token = create_password_reset_token(int(user["id"]))
         try:
             send_password_reset_email(user["email"], reset_token)
-        except Exception:
+        except RuntimeError:
             # Do not leave a live token when delivery cannot be confirmed.
             invalidate_password_reset_token(reset_token)
+            logger.warning("Password reset email delivery failed")
             # Deliberately preserve the same response for existent and absent accounts.
     return {"message": "Si la cuenta existe, recibirás un enlace para restablecer la contraseña."}
 

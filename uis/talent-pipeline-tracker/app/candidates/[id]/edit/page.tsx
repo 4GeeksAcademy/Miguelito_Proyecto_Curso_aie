@@ -9,10 +9,20 @@ export default async function EditCandidatePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const candidate = await getCandidateById(
-    id,
-    (status) => `No se pudo cargar la candidatura (HTTP ${status}).`,
-  );
+  let candidate: Awaited<ReturnType<typeof getCandidateById>>;
+  try {
+    candidate = await getCandidateById(id);
+  } catch {
+    return (
+      <main className="page-content">
+        <div className="feedback-state feedback-error" role="alert">
+          <strong>No se pudo cargar la candidatura</strong>
+          <p>Comprueba tu conexión e inténtalo de nuevo.</p>
+          <a href="/">Volver al listado</a>
+        </div>
+      </main>
+    );
+  }
   if (!candidate) notFound();
   return (
     <CandidateFormPage

@@ -44,9 +44,8 @@ export default async function CandidatePage({
 
   try {
     candidate = await getCandidateById(id);
-  } catch (error) {
-    errorMessage =
-      error instanceof Error ? error.message : "Error desconocido al cargar la candidatura.";
+  } catch {
+    errorMessage = "Comprueba tu conexión e inténtalo de nuevo.";
   }
 
   if (!candidate && !errorMessage) notFound();
@@ -56,9 +55,8 @@ export default async function CandidatePage({
   if (candidate) {
     try {
       notes = await getCandidateNotes(candidate.id);
-    } catch (error) {
-      notesError =
-        error instanceof Error ? error.message : "Error desconocido al cargar las notas.";
+    } catch {
+      notesError = "Comprueba tu conexión e inténtalo de nuevo.";
     }
   }
 

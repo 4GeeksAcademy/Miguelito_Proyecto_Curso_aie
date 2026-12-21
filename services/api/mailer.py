@@ -64,5 +64,5 @@ def send_password_reset_email(recipient: str, token: str) -> None:
         with urlopen(request, timeout=10) as response:
             if not 200 <= response.status < 300:
                 raise RuntimeError(f"Resend rejected email with status {response.status}")
-    except (HTTPError, URLError, TimeoutError) as error:
+    except (HTTPError, URLError, TimeoutError, OSError) as error:
         raise RuntimeError("Could not deliver password reset email") from error
