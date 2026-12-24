@@ -38,6 +38,7 @@ def create_access_token(
 def decode_access_token(token: str) -> dict[str, Any] | None:
     """Decode and validate a JWT, returning None for invalid or expired tokens."""
     try:
-        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        claims = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        return claims if claims.get("purpose") is None else None
     except JWTError:
         return None

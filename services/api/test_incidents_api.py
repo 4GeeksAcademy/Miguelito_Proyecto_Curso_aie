@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from tinydb import TinyDB
 from tinydb.storages import MemoryStorage
 
-from services.api import main
+from services.api import auth_dependencies, main
 from services.api.routes import incidents as incidents_routes
 from services.api.security import create_access_token
 
@@ -46,7 +46,10 @@ class MemoryIncidentTable:
 def test_client(monkeypatch):
     table = MemoryIncidentTable()
     monkeypatch.setattr(incidents_routes, "incidents_table", table)
-    token = create_access_token({"sub": "1"})
+    users = table.db.table("users")
+    user_id = users.insert({"is_active": True, "role": "admin"})
+    monkeypatch.setattr(auth_dependencies, "users_table", users)
+    token = create_access_token({"sub": str(user_id)})
     client = TestClient(main.app, raise_server_exceptions=False)
     client.headers.update({"Authorization": f"Bearer {token}"})
     yield client
